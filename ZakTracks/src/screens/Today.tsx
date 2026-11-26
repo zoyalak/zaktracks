@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useApp } from '../state/AppContext'
 import { formatDayLabel, formatDayName, shiftKey, todayKey } from '../lib/date'
 import { eatenKcalOn, mealsOnDate, targetsFor, totalsFor, weekAverage } from '../lib/selectors'
-import { fuelBaseKcal, fuelGoalFor } from '../lib/fuel'
+import { fuelBaseKcal, fuelGoalFor, fuelGoalMode } from '../lib/fuel'
 import { displayWeight, toKg, weightLabel } from '../lib/units'
 import type { ExtraMacros, MealEntry } from '../lib/types'
 import { EXTRA_KEYS, EXTRA_META, addExtras, emptyExtras, mealToExtras } from '../lib/types'
@@ -41,6 +41,8 @@ export default function Today({ date, onDate }: { date: string; onDate: (key: st
   const weekOver = week.avg != null && week.avg > targets.goalKcal
   /** Fuel mode: maintenance is just the base burn, nothing added or taken away. */
   const fuelBase = appMode === 'fuel' && settings.fuel ? fuelBaseKcal(settings.fuel) : null
+  /** In Fuel maintenance the target *is* the base burn, so the row would repeat it. */
+  const fuelMaintain = appMode === 'fuel' && settings.fuel ? fuelGoalMode(settings.fuel) === 'maintain' : false
   const latestWeight = settings.weightLog.length
     ? [...settings.weightLog].sort((a, b) => b.date.localeCompare(a.date))[0].kg
     : profile.weightKg
@@ -141,14 +143,16 @@ export default function Today({ date, onDate }: { date: string; onDate: (key: st
                 </div>
               </>
             )}
-            <div className="stat-row">
-              <span className="k">
-                <i className="dot" style={{ background: 'var(--text-dim)' }} /> Maintenance
-              </span>
-              <span className="v num">
-                {(fuelBase ?? targets.maintenance).toLocaleString()}
-              </span>
-            </div>
+            {!fuelMaintain && (
+              <div className="stat-row">
+                <span className="k">
+                  <i className="dot" style={{ background: 'var(--text-dim)' }} /> Maintenance
+                </span>
+                <span className="v num">
+                  {(fuelBase ?? targets.maintenance).toLocaleString()}
+                </span>
+              </div>
+            )}
           </div>
         </div>
         <p className="tiny muted" style={{ margin: '10px 0 0', opacity: 0.6 }}>
