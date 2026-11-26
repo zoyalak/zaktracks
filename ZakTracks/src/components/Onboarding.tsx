@@ -98,6 +98,15 @@ export default function Onboarding() {
 
   const plan = useMemo(() => goalPlan(draft), [draft])
   const macros = useMemo(() => macroTargets(draft, plan.target), [draft, plan.target])
+  // A gain target can't sit under the weight they are, nor a cut target over it.
+  const targetNum = parseFloat(targetInput)
+  const targetWrongWay =
+    goal === 'cut'
+      ? Number.isFinite(targetNum) && targetNum > weightNum
+      : goal === 'bulk'
+        ? Number.isFinite(targetNum) && targetNum < weightNum
+        : false
+
   const valid = {
     0: Number.isFinite(ageNum) && ageNum >= 13,
     1:
@@ -107,7 +116,9 @@ export default function Onboarding() {
       heightNum > 0 &&
       !heightIncomplete,
     2: true,
-    3: goal === 'maintain' || (Number.isFinite(parseFloat(targetInput)) && parseFloat(targetInput) > 0),
+    3:
+      goal === 'maintain' ||
+      (Number.isFinite(targetNum) && targetNum > 0 && !targetWrongWay),
     4: Number.isFinite(parseFloat(proteinPerKg)) && parseFloat(proteinPerKg) > 0,
   } as const
 
@@ -318,7 +329,17 @@ export default function Onboarding() {
                 unit={weightLabel(units)}
                 step={0.5}
               />
-              {!valid[3] && <FieldError msg="Please enter your target weight." />}
+              {!valid[3] && (
+                <FieldError
+                  msg={
+                    targetWrongWay
+                      ? goal === 'cut'
+                        ? 'A cut target has to be at or below your current weight.'
+                        : 'A gain target has to be at or above your current weight.'
+                      : 'Please enter your target weight.'
+                  }
+                />
+              )}
               <Field
                 label={`In ${weeksNum} week${weeksNum === 1 ? '' : 's'}`}
                 hint={`${displayWeight(weightKg, units)} ${weightLabel(units)} → ${displayWeight(targetKg, units)} ${weightLabel(units)} · ${minWeeks}–${maxWeeks} wks available`}

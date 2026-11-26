@@ -4,7 +4,13 @@ import { normalizeSettings, type AppData, type FuelPlan, type UnitSystem } from 
 import { eatenKcalOn } from '../lib/selectors'
 import { KCAL_PER_KG } from '../lib/nutrition'
 import { todayKey } from '../lib/date'
-import { MAX_SURPLUS_KCAL, MAX_SURPLUS_SHARE, fuelBreakdown, fuelSurplusLimit } from '../lib/fuel'
+import {
+  MAX_SURPLUS_KCAL,
+  MAX_SURPLUS_SHARE,
+  fuelBreakdown,
+  fuelGoalMode,
+  fuelSurplusLimit,
+} from '../lib/fuel'
 import { displayWeight, toKg, weightLabel } from '../lib/units'
 import { apiHealth, type ApiHealth } from '../lib/api'
 import { Field, Notice, Segmented } from '../components/ui'
@@ -93,9 +99,15 @@ export default function Profile({
   const targetKg = toKg(num(targetText), units)
   const weeks = Math.max(1, Math.round(num(weeksText)) || 1)
   /** Positive to lose, negative to gain. */
-  const deltaKg = (plan?.weightKg ?? profile.weightKg) - targetKg
+  const currentKg = plan?.weightKg ?? profile.weightKg
+  const deltaKg = currentKg - targetKg
   const losing = deltaKg > 0
   const gaining = deltaKg < 0
+  // A bulk target can't sit under the weight they already are, and a cut
+  // target can't sit over it: either way the plan would fight its own mode.
+  const mode = plan ? fuelGoalMode(plan) : null
+  const wrongWay =
+    mode === 'surplus' ? losing : mode === 'deficit' ? gaining : false
   const adjustNeeded = Math.round((Math.abs(deltaKg) * KCAL_PER_KG) / (weeks * 7))
   const limit = plan ? fuelSurplusLimit(plan) : 0
   // A deficit may be as deep as the target needs; only a surplus is capped.
@@ -209,7 +221,13 @@ export default function Profile({
           </Field>
         </div>
 
-        {losing || gaining ? (
+        {wrongWay ? (
+          <Notice type="warn">
+            {mode === 'surplus'
+              ? `A bulk target has to be at or above your current ${displayWeight(currentKg, units)} ${weightLabel(units)}.`
+              : `A cut target has to be at or below your current ${displayWeight(currentKg, units)} ${weightLabel(units)}.`}
+          </Notice>
+        ) : losing || gaining ? (
           <>
             <div className="kv">
               <span className="k">{losing ? 'To lose' : 'To gain'}</span>

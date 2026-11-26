@@ -118,6 +118,14 @@ export default function Profile({ onGuard }: { onGuard?: (g: ProfileGuard | null
   const shown = (key: NumKey, fallback: string | number): string | number =>
     raw[key] !== undefined ? (raw[key] as string) : fallback
 
+  /** A bulk target can't sit under the current weight, nor a cut target over it. */
+  const targetDirErr =
+    draft.goal === 'bulk' && draft.targetWeightKg < draft.weightKg
+      ? 'A gain target has to be at or above your current weight.'
+      : draft.goal === 'cut' && draft.targetWeightKg > draft.weightKg
+        ? 'A cut target has to be at or below your current weight.'
+        : undefined
+
   /** Ask the AI for a split tailored to this profile; formula split stands if it fails. */
   const refreshAi = async (p: ProfileType) => {
     if (aiBusy) return
@@ -151,6 +159,12 @@ export default function Profile({ onGuard }: { onGuard?: (g: ProfileGuard | null
         return next
       })
       setSaveErr([...new Set(empties.map((k) => NUM_MSG[k]))].join(' '))
+      return false
+    }
+
+    if (targetDirErr) {
+      setFieldErr((prev) => ({ ...prev, target: targetDirErr }))
+      setSaveErr(targetDirErr)
       return false
     }
 
@@ -379,7 +393,7 @@ export default function Profile({ onGuard }: { onGuard?: (g: ProfileGuard | null
                     onNum('target', e.target.value, (n) => patch({ targetWeightKg: toKg(n, units) }))
                   }
                 />
-                <FieldError msg={fieldErr.target} />
+                <FieldError msg={fieldErr.target ?? targetDirErr} />
               </Field>
               <Field label="Weeks">
                 <input
