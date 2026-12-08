@@ -534,7 +534,7 @@ export default function MealSheet({
         </span>
       </div>
 
-      <Disclosure title="More macros" hint="fiber, sugar, minerals…">
+      <Disclosure title="Micronutrients" hint="fiber, sugar, minerals…">
         {EXTRA_KEYS.map((k) => (
           <div className="kv" key={k}>
             <span className="k">{EXTRA_META[k].label}</span>

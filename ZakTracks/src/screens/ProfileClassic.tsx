@@ -468,7 +468,7 @@ export default function Profile({ onGuard }: { onGuard?: (g: ProfileGuard | null
           <span className="v num">{macros.fat} g</span>
         </div>
 
-        <Disclosure title="More macros" hint={draft.aiTargets ? undefined : 'not set yet'}>
+        <Disclosure title="Micronutrients" hint={draft.aiTargets ? undefined : 'not set yet'}>
           {EXTRA_KEYS.map((k) => {
             const goal = draft.aiTargets?.extras[k]
             return (

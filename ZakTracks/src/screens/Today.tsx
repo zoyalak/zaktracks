@@ -173,7 +173,7 @@ export default function Today({ date, onDate }: { date: string; onDate: (key: st
           <MacroBar name="Fat" tone="fat" value={totals.fat} target={targets.macro.fat} />
         </div>
 
-        <Disclosure title="More macros" hint={targets.macroSource === 'ai' ? undefined : 'daily totals'}>
+        <Disclosure title="Micronutrients" hint={targets.macroSource === 'ai' ? undefined : 'daily totals'}>
           {EXTRA_KEYS.map((k) => {
             const goal = targets.extras[k]
             const unit = EXTRA_META[k].unit

@@ -163,7 +163,7 @@ export default function FoodEditor({
         The check box shows what the macros add up to, so you can spot a typo against the label.
       </p>
 
-      <Disclosure title="More macros" hint="fiber, sugar, minerals…" defaultOpen={extrasOpen}>
+      <Disclosure title="Micronutrients" hint="fiber, sugar, minerals…" defaultOpen={extrasOpen}>
         {EXTRA_KEYS.map((k) => (
           <div className="field" key={k}>
             <label>
