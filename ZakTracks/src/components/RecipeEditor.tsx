@@ -10,6 +10,7 @@ import {
 } from '../lib/types'
 import { makeId } from '../lib/date'
 import { ApiError, estimateIngredient } from '../lib/api'
+import { savedFoodRows, searchFoods } from '../lib/foods'
 import { matchIngredient } from '../lib/estimate'
 import { useApp } from '../state/AppContext'
 import { Field, Loading, Notice, Sheet } from './ui'
@@ -53,6 +54,18 @@ export default function RecipeEditor({
   const [note, setNote] = useState<AddNote>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const [listError, setListError] = useState<string | null>(null)
+  /** The "from my foods" picker — saved single foods, not other recipes. */
+  const [pickOpen, setPickOpen] = useState(false)
+  const [pickQuery, setPickQuery] = useState('')
+  const [lastPicked, setLastPicked] = useState<string | null>(null)
+  const myFoods = useMemo(
+    () => foods.filter((f) => f.source !== 'recipe' && f.source !== 'builtin'),
+    [foods],
+  )
+  const pickResults = useMemo(
+    () => searchFoods(pickQuery, myFoods, []),
+    [pickQuery, myFoods],
+  )
 
   const totals = useMemo(() => roundMacro(itemsToMacro(items)), [items])
   const totalGrams = useMemo(() => itemsToGrams(items), [items])
@@ -173,6 +186,16 @@ export default function RecipeEditor({
     setPending(false)
   }
 
+  /** Add a saved food as an ingredient at its usual portion — edit grams after. */
+  const addFromFoods = (f: Food) => {
+    const rows = savedFoodRows(f)
+    setItems((prev) => [...prev, ...rows])
+    setRaws((prev) => [...prev, ...rows.map(() => ({}))])
+    setNote(null)
+    setListError(null)
+    setLastPicked(f.name)
+  }
+
   const save = () => {
     if (saving) return
     const trimmed = name.trim()
@@ -288,6 +311,66 @@ export default function RecipeEditor({
       <p className="tiny" style={{ marginTop: -2, marginBottom: 12 }}>
         Enter the amount you're using, then tap Add — the AI works out its calories.
       </p>
+
+      <button
+        className="btn ghost small"
+        style={{ width: '100%', marginBottom: 12 }}
+        onClick={() => {
+          setPickOpen((open) => !open)
+          setLastPicked(null)
+        }}
+      >
+        <Icon name="bowl" size={15} />
+        {pickOpen ? 'Close my foods' : 'Use a food from my foods'}
+      </button>
+
+      {pickOpen && (
+        <div className="card tight" style={{ marginBottom: 12 }}>
+          {myFoods.length === 0 ? (
+            <p className="tiny muted" style={{ margin: 0 }}>
+              No saved foods yet — add one in the Foods tab first.
+            </p>
+          ) : (
+            <>
+              <div className="searchbar">
+                <span className="icon" aria-hidden>
+                  <Icon name="search" size={16} />
+                </span>
+                <input
+                  className="input"
+                  autoFocus
+                  value={pickQuery}
+                  onChange={(e) => setPickQuery(e.target.value)}
+                  placeholder="Search my foods…"
+                />
+              </div>
+              {lastPicked && (
+                <p className="tiny muted" style={{ margin: '0 0 6px' }}>
+                  Added {lastPicked} — adjust its grams in the list below.
+                </p>
+              )}
+              <div style={{ maxHeight: '30vh', overflowY: 'auto' }}>
+                {pickResults.map((f) => (
+                  <button key={f.id} className="list-item" onClick={() => addFromFoods(f)}>
+                    <span className="grow">
+                      <span style={{ fontWeight: 600, fontSize: 14 }}>{f.name}</span>
+                      <span className="tiny" style={{ display: 'block' }}>
+                        {f.per === 'serving'
+                          ? `${f.servingLabel ?? 'per serving'}${f.gramsPerServing ? ` · ${f.gramsPerServing} g` : ''}`
+                          : `${f.kcal} kcal / 100 g`}
+                      </span>
+                    </span>
+                    <span className="num muted">{f.kcal}</span>
+                  </button>
+                ))}
+                {!pickResults.length && (
+                  <div className="empty">Nothing matched your foods.</div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {pending && <Loading label="Estimating this ingredient…" />}
 
