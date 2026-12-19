@@ -27,6 +27,7 @@ interface D1Database {
 
 interface Env {
   OPENROUTER_API_KEY?: string
+  OPENROUTER_API_KEY2?: string
   GROQ_API_KEY?: string
   AI_MODEL?: string
   AI_FALLBACK_MODEL?: string
@@ -424,8 +425,9 @@ async function callModel(
   prompt: string,
 ): Promise<ModelCall> {
   const orKey = env.OPENROUTER_API_KEY
+  const orKey2 = env.OPENROUTER_API_KEY2
   const groqKey = env.GROQ_API_KEY
-  if (!orKey && !groqKey) {
+  if (!orKey && !orKey2 && !groqKey) {
     const err = new Error(
       'AI analysis needs a Groq or OpenRouter API key configured on the server.',
     ) as Error & { status: number; code: string }
@@ -434,8 +436,8 @@ async function callModel(
     throw err
   }
 
-  // The chain: GLM on OpenRouter first, then Qwen on Groq when the primary
-  // leg fails.
+  // The chain: GLM on OpenRouter (primary key), GLM on the backup OpenRouter
+  // key, then Qwen on Groq when both OpenRouter legs fail.
   const chain: { label: string; provider: string; run: () => Promise<AttemptResult> }[] = []
   if (orKey) {
     const model = env.AI_MODEL || PRIMARY_MODEL
@@ -443,6 +445,14 @@ async function callModel(
       label: model,
       provider: 'OpenRouter',
       run: () => callOpenRouter(orKey, model, parts, schema, prompt),
+    })
+  }
+  if (orKey2) {
+    const model = env.AI_MODEL || PRIMARY_MODEL
+    chain.push({
+      label: model,
+      provider: 'OpenRouter backup',
+      run: () => callOpenRouter(orKey2, model, parts, schema, prompt),
     })
   }
   if (groqKey) {
@@ -456,6 +466,7 @@ async function callModel(
 
   const failures: string[] = []
   let quotaMisses = 0
+  let keyMisses = 0
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   for (const entry of chain) {
@@ -478,12 +489,10 @@ async function callModel(
       }
 
       if (result.status === 401 || result.status === 403) {
-        const err = new Error(
-          `The ${entry.provider} API key was rejected by the provider. Check the key on the server.`,
-        ) as Error & { status: number; code: string }
-        err.status = 401
-        err.code = 'INVALID_KEY'
-        throw err
+        // Bad key on this leg — try the next one (the backup key or Groq).
+        keyMisses += 1
+        failures.push(`${entry.label} (${entry.provider}): API key rejected (HTTP ${result.status})`)
+        break
       }
       if (result.status === 429) {
         // Rate limit for this leg — record it and fall through to the next
@@ -507,6 +516,16 @@ async function callModel(
       failures.push(`${entry.label}: HTTP ${result.status} — ${result.detail.slice(0, 180)}`)
       break
     }
+  }
+
+  // Only surface a key error when every leg rejected its key.
+  if (keyMisses >= chain.length) {
+    const err = new Error(
+      'The AI API key was rejected by the provider. Check the keys on the server.',
+    ) as Error & { status: number; code: string }
+    err.status = 401
+    err.code = 'INVALID_KEY'
+    throw err
   }
 
   // Only surface a quota error when every leg was rate limited; anything
@@ -1260,7 +1279,7 @@ async function handleApi(request: Request, env: Env, path: string): Promise<Resp
   if (path === '/api/health') {
     return json({
       ok: true,
-      hasKey: Boolean(env.OPENROUTER_API_KEY || env.GROQ_API_KEY),
+      hasKey: Boolean(env.OPENROUTER_API_KEY || env.OPENROUTER_API_KEY2 || env.GROQ_API_KEY),
       hasDb: Boolean(env.DB),
       model: env.AI_MODEL || PRIMARY_MODEL,
       fallback: env.AI_FALLBACK_MODEL || FALLBACK_MODEL,
