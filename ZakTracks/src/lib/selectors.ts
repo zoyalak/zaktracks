@@ -1,6 +1,6 @@
 import type { ExtraTargets, Macro, MealEntry, Profile, WeightPoint } from './types'
 import { addMacro, emptyMacro, mealToMacro, roundMacro } from './types'
-import { goalPlan, macroTargets } from './nutrition'
+import { goalPlan, macroTargetsFor } from './nutrition'
 import { keyToDate, lastNDays, shiftKey, todayKey } from './date'
 
 export interface Targets {
@@ -43,9 +43,7 @@ export function targetsFor(
     }
   }
   const ai = profile.aiTargets
-  const macro = ai
-    ? { kcal: plan.target, protein: ai.protein, carbs: ai.carbs, fat: ai.fat }
-    : macroTargets(profile, plan.target)
+  const macro = macroTargetsFor(profile, plan.target)
   return {
     maintenance: plan.maintenance,
     goalKcal: plan.target,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../state/AppContext'
 import type { ActivityKey, AppData, GoalType, Profile as ProfileType, Sex, UnitSystem } from '../lib/types'
-import { ACTIVITY, defaultSplit, goalPlan, macroTargets } from '../lib/nutrition'
+import { ACTIVITY, defaultSplit, goalPlan, macroTargetsFor } from '../lib/nutrition'
 import { cmToFtIn, displayWeight, ftInToCm, fromKg, toKg, weightLabel } from '../lib/units'
 import { ApiError, apiHealth, getAiTargets, type ApiHealth } from '../lib/api'
 import { EXTRA_KEYS, EXTRA_META, normalizeSettings } from '../lib/types'
@@ -80,9 +80,7 @@ export default function Profile({ onGuard }: { onGuard?: (g: ProfileGuard | null
   const macros = useMemo(() => {
     if (!draft) return null
     const target = goalPlan(draft).target
-    return draft.aiTargets
-      ? { kcal: target, protein: draft.aiTargets.protein, carbs: draft.aiTargets.carbs, fat: draft.aiTargets.fat }
-      : macroTargets(draft, target)
+    return macroTargetsFor(draft, target)
   }, [draft])
 
   if (!profile || !draft || !plan || !macros) return null

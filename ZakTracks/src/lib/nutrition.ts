@@ -119,6 +119,23 @@ export function macroTargets(profile: Profile, goalKcal: number): MacroTargets {
   return { kcal: Math.round(goalKcal), protein, carbs, fat }
 }
 
+/**
+ * The macro split the app uses for a profile: protein always comes from the
+ * user's protein per kg of goal weight. An AI split keeps its fat and extras,
+ * and carbs fill whatever calories are left.
+ */
+export function macroTargetsFor(profile: Profile, goalKcal: number): MacroTargets {
+  const formula = macroTargets(profile, goalKcal)
+  const ai = profile.aiTargets
+  if (!ai) return formula
+  const protein = formula.protein
+  const fat = ai.fat
+  const carbs = Math.round((goalKcal - protein * 4 - fat * 9) / 4)
+  // An AI fat target that leaves no room for carbs falls back to the formula.
+  if (carbs < 0) return formula
+  return { kcal: formula.kcal, protein, carbs, fat }
+}
+
 /** Default protein per kg and fat share for a goal type. */
 export function defaultSplit(goal: Profile['goal']): { proteinPerKg: number; fatPct: number } {
   if (goal === 'cut') return { proteinPerKg: 2.2, fatPct: 25 }
