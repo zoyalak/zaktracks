@@ -24,7 +24,7 @@ export default function Today({ date, onDate }: { date: string; onDate: (key: st
   const fuel =
     appMode === 'coach'
       ? null
-      : fuelGoalFor(settings.fuel ?? null, settings.fuelDays, date, (d) => eatenKcalOn(meals, d))
+      : fuelGoalFor(settings.fuel ?? null, settings.fuelDays, date, (d) => eatenKcalOn(meals, d), profile)
   const targets = targetsFor(profile, fuel)
   const dayMeals = mealsOnDate(meals, date)
   const totals = totalsFor(meals, date)

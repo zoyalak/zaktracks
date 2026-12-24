@@ -81,7 +81,7 @@ export default function Profile({
 
   const units = profile.units
   const plan = settings.fuel ?? null
-  const fuel = fuelBreakdown(plan, settings.fuelDays, todayKey(), (d) => eatenKcalOn(meals, d))
+  const fuel = fuelBreakdown(plan, settings.fuelDays, todayKey(), (d) => eatenKcalOn(meals, d), profile)
 
   const saveSetup = async (next: FuelPlan) => {
     await saveFuel(next)
@@ -304,9 +304,9 @@ export default function Profile({
               </span>
             </div>
             <p className="tiny muted" style={{ marginTop: 10 }}>
-              1.8 g protein per kg, 28% of the goal from fat, carbs fill the rest — from today's{' '}
-              {fuel.receipt.goalKcal.toLocaleString()} kcal goal, so Track, the meal sheet and Logs
-              all measure against these.
+              {profile.proteinPerKg || 1.8} g protein per kg of goal weight, 28% of the goal from
+              fat, carbs fill the rest — from today's {fuel.receipt.goalKcal.toLocaleString()} kcal
+              goal, so Track, the meal sheet and Logs all measure against these.
             </p>
           </>
         ) : (

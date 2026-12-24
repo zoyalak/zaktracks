@@ -115,7 +115,13 @@ export default function App() {
     profile,
     appMode === 'coach'
       ? null
-      : fuelGoalFor(settings.fuel ?? null, settings.fuelDays, todayKey(), (d) => eatenKcalOn(meals, d)),
+      : fuelGoalFor(
+          settings.fuel ?? null,
+          settings.fuelDays,
+          todayKey(),
+          (d) => eatenKcalOn(meals, d),
+          profile,
+        ),
   )
 
   return (

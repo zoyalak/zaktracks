@@ -208,12 +208,27 @@ export interface FuelMacros {
   fat: number
 }
 
+/** The profile fields the macro split reads: protein per kg and the goal weight. */
+export interface FuelMacroBasis {
+  proteinPerKg?: number
+  targetWeightKg?: number
+}
+
 /** Split a calorie goal into protein / carbs / fat grams that sum back to it. */
-export function fuelMacros(plan: FuelPlan, goalKcal: number): Macro {
+export function fuelMacros(
+  plan: FuelPlan,
+  goalKcal: number,
+  basis?: FuelMacroBasis | null,
+): Macro {
   const kcal = Math.max(0, Math.round(goalKcal))
-  // 1.8 g of protein per kg holds muscle on a deficit; fat takes 28% of the
-  // goal and carbs fill the rest.
-  let protein = Math.round(1.8 * plan.weightKg)
+  // The user's protein per kg applies to the goal weight; 1.8 g/kg of current
+  // weight is the fallback. Fat takes 28% of the goal and carbs fill the rest.
+  const perKg = basis?.proteinPerKg && basis.proteinPerKg > 0 ? basis.proteinPerKg : 1.8
+  const goalWeight =
+    fuelGoalMode(plan) !== 'maintain' && basis?.targetWeightKg && basis.targetWeightKg > 0
+      ? basis.targetWeightKg
+      : plan.weightKg
+  let protein = Math.round(perKg * goalWeight)
   protein = Math.max(40, Math.min(protein, Math.round((kcal * 0.45) / 4)))
   let fat = Math.round((kcal * 0.28) / 9)
   let carbs = Math.round((kcal - protein * 4 - fat * 9) / 4)
@@ -351,6 +366,7 @@ export function fuelBreakdown(
   days: FuelDay[] | undefined,
   date: string,
   eatenOn: (date: string) => number | null,
+  basis?: FuelMacroBasis | null,
 ): FuelBreakdown | null {
   if (!plan) return null
   const carry = fuelCarryFor(plan, days, date, eatenOn)
@@ -360,7 +376,7 @@ export function fuelBreakdown(
     carry.kcal,
     fuelQuietCredit(plan, days, date),
   )
-  return { receipt, carry, macro: fuelMacros(plan, receipt.goalKcal) }
+  return { receipt, carry, macro: fuelMacros(plan, receipt.goalKcal, basis) }
 }
 
 /**
@@ -372,7 +388,8 @@ export function fuelGoalFor(
   days: FuelDay[] | undefined,
   date: string,
   eatenOn: (date: string) => number | null,
+  basis?: FuelMacroBasis | null,
 ): FuelGoal | null {
-  const breakdown = fuelBreakdown(plan, days, date, eatenOn)
+  const breakdown = fuelBreakdown(plan, days, date, eatenOn, basis)
   return breakdown ? { goalKcal: breakdown.receipt.goalKcal, macro: breakdown.macro } : null
 }

@@ -23,7 +23,7 @@ export default function Activity() {
   const date = todayKey()
   const plan = settings.fuel ?? null
   const day = settings.fuelDays?.find((d) => d.date === date) ?? null
-  const fuel = fuelBreakdown(plan, settings.fuelDays, date, (d) => eatenKcalOn(meals, d))
+  const fuel = fuelBreakdown(plan, settings.fuelDays, date, (d) => eatenKcalOn(meals, d), profile)
 
   return (
     <>
